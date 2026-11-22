@@ -90,3 +90,26 @@ returned ENOENT with the detector UID, groups and SELinux context. No code
 change was required for that transition. This establishes a runtime-state
 dependency, but does not distinguish stale hooks from cached filesystem
 state. A fresh detector report remains necessary to validate its own process.
+
+## BPF access gate correction
+
+A real detector scan at 18:39:42 reached lookup postfilter for both reported
+packages. Data lookups returned ENOENT, whereas OBB lookups returned successful
+reply_buf payloads. The data-path policy previously attached to
+is_app_accessible_path was bypassed by this postfilter route.
+
+The device library exports
+MediaProviderWrapper::isUidAllowedAccessToDataOrObbPath(unsigned int,
+const std::__1::string&). The shared runtime now hooks that exact symbol under
+its existing classic-string ABI check. The gate supplies the complete path
+and caller UID. Successful known-package BPF wire replies have their FUSE
+entry/attribute validity cleared, preserving the trailing BPF data.
+
+Debug 1.221, commit 2889d55, logged the actual detector UID 10417 being denied
+OBB access to org.lsposed.manager (owner 10457) and
+moe.shizuku.privileged.api (owner 10434) during its fresh scan at 18:44:12.
+Both ordinary-UID and shared-UID test pairs retained the expected results.
+assembleDebug and assembleRelease succeeded. Release 1.221 was installed and
+MediaProvider restarted. All four probe packages and the temporary tracer
+were removed. A final exported detector report for release 1.221 remains
+unverified.
