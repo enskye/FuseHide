@@ -34,3 +34,31 @@ The enabled and disabled results for ordinary app UIDs were identical. The
 separate detector report labels two findings as FUSE stat and omits the
 probed paths, return values and errno. The controlled measurements do not
 establish the cause of those findings or a requirement for a kernel module.
+
+## MediaProvider trace with the module enabled
+
+Debug build 1.217 (commit `1279c6e`) reported both ordinary test packages
+in its ownership snapshot. Tests used distinct UIDs 10540 and 10541 and a
+second pair sharing UID 10542. Once both peer directories existed, the
+shared-UID pair could stat and access each other's directories and children
+in both directions with the module enabled, matching the disabled control.
+
+To isolate a single call, the receiver for UID 10540 logged a begin marker,
+called either Os.stat or Os.access(F_OK) once on the existing directory
+`/storage/emulated/0/Android/data/dev.fuseprobe.oneplus`, then logged the
+result. Four separate receiver invocations produced the following trace.
+Each begin/end interval contained a MediaProvider lookup postfilter record
+for UID 10540 and that package name, followed by its matching FUSE error reply.
+
+| Local time | Call | Lower lookup error in | FUSE reply | App result |
+|---|---|---:|---|---|
+| 09:12:13.589 | stat | 0 | ENOENT | ENOENT |
+| 09:12:13.696 | repeated stat | 0 | ENOENT | ENOENT |
+| 09:12:13.814 | access(F_OK) | 0 | ENOENT | ENOENT |
+| 09:12:13.901 | repeated access(F_OK) | 0 | ENOENT | ENOENT |
+
+There were no package decision records from the added data-path policy in
+the MediaProvider process for these calls. The postfilter was reached even
+on the repeated calls. This measurement is specific to the tested path and
+caller on this build. The detector report contains no equivalent per-call
+trace for comparison.
