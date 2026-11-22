@@ -526,6 +526,20 @@ extern "C" int WrappedReplyBuf(fuse_req_t req, const char* buf, size_t size) {
     if (gReaddirplusContinuation != nullptr && gReaddirplusContinuation->req == req)
         gReaddirplusContinuation->replySent = true;
 #endif
+    // The BPF postfilter returns a wire entry through reply_buf, bypassing
+    // fuse_reply_entry and its cache lifetime handling. Preserve trailing BPF data.
+    if (gInPfLookupPostfilter && gCrossUidSensitiveLookup && replyBuf != nullptr &&
+        replySize >= sizeof(fuse_entry_out)) {
+        filteredStorage.assign(replyBuf, replyBuf + replySize);
+        fuse_entry_out entry;
+        std::memcpy(&entry, filteredStorage.data(), sizeof(entry));
+        entry.entry_valid = 0;
+        entry.entry_valid_nsec = 0;
+        entry.attr_valid = 0;
+        entry.attr_valid_nsec = 0;
+        std::memcpy(filteredStorage.data(), &entry, sizeof(entry));
+        replyBuf = filteredStorage.data();
+    }
     int ret = fn ? fn(req, replyBuf, replySize) : -1;
     if (DebugLoggingEnabled()) {
         if (filterPlainReaddir || filterReaddirplus || filterPostfilterReaddir ||

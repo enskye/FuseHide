@@ -271,9 +271,13 @@ extern "C" void WrappedPfLookupPostfilter(fuse_req_t req, uint64_t parent, uint3
     }
     const auto fn = gOriginalPfLookupPostfilter.get();
     if (fn) {
+        const bool previousPostfilter = gInPfLookupPostfilter;
+        const bool previousSensitive = gCrossUidSensitiveLookup;
         gInPfLookupPostfilter = true;
+        gCrossUidSensitiveLookup = false;
         fn(req, parent, error_in, name, feo, febo);
-        gInPfLookupPostfilter = false;
+        gCrossUidSensitiveLookup = previousSensitive;
+        gInPfLookupPostfilter = previousPostfilter;
     }
 }
 
