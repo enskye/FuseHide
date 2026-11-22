@@ -1,0 +1,36 @@
+# Pixel storage isolation measurements
+
+Tested on 2026-11-22 with a Pixel 10 Pro XL, Android 17 (API 37),
+kernel `6.12.81-android16-6-g20ed81c930ec-ab16434324-4k` (aarch64),
+and Google MediaProvider 17 (version code 37). FuseHide 1.215 was built
+from `07d3bb2`. Debug APK, release APK and Zygisk ZIP builds succeeded.
+
+## Device procedure
+
+Two target-SDK-37 test APKs with distinct package names each created
+`probe-child` inside their own external data and OBB package directories.
+Each receiver called `android.system.Os.stat` and `Os.access(F_OK)` on its
+own and the other package's directories and children. The peer checks ran
+twice. Both receivers ran again as needed after the peer created its child.
+A nonexistent package with a similar name and the public Download directory
+served as controls.
+
+| Caller and target | FuseHide enabled via LSPosed | FuseHide disabled |
+|---|---|---|
+| Ordinary UID, own directory or child | Both calls succeeded | Both calls succeeded |
+| Ordinary UID, existing directory or child of a different UID | Both returned ENOENT on both attempts | Same |
+| Ordinary UID, missing package | Both returned ENOENT | Same |
+| Ordinary UID, public Download directory | Both calls succeeded | Both calls succeeded |
+| Root, both packages' children under data and obb | stat succeeded for all four paths | Untested |
+| Two packages sharing a UID, existing peer directory or child | Untested | Both calls succeeded in both directions |
+
+For the disabled control, the MediaProvider PID changed from 22101 to 29819
+and its registered FuseHide status receiver disappeared. PackageManager
+reported UID 10539 for both shared-UID packages. All probe APKs were removed
+after testing. Repeated calls do not establish that the kernel served a cache
+hit. The tests did not trace individual requests into MediaProvider.
+
+The enabled and disabled results for ordinary app UIDs were identical. The
+separate detector report labels two findings as FUSE stat and omits the
+probed paths, return values and errno. The controlled measurements do not
+establish the cause of those findings or a requirement for a kernel module.
