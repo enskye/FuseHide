@@ -529,15 +529,14 @@ extern "C" int WrappedReplyBuf(fuse_req_t req, const char* buf, size_t size) {
     // The BPF postfilter returns a wire entry through reply_buf, bypassing
     // fuse_reply_entry and its cache lifetime handling. Preserve trailing BPF data.
     if (gInPfLookupPostfilter && gCrossUidSensitiveLookup && replyBuf != nullptr &&
-        replySize >= sizeof(fuse_entry_out)) {
-        filteredStorage.assign(replyBuf, replyBuf + replySize);
-        fuse_entry_out entry;
-        std::memcpy(&entry, filteredStorage.data(), sizeof(entry));
-        entry.entry_valid = 0;
-        entry.entry_valid_nsec = 0;
-        entry.attr_valid = 0;
-        entry.attr_valid_nsec = 0;
-        std::memcpy(filteredStorage.data(), &entry, sizeof(entry));
+        replySize >= kFuseEntryOutWireSize) {
+        // Same FUSE UAPI validity fields as sensitive_direntplus_cache.hpp.
+        constexpr size_t validityOffset = 16;
+        constexpr size_t validitySize = 24;
+        static_assert(validityOffset + validitySize <= kFuseEntryOutWireSize);
+        std::vector<char> uncached(replyBuf, replyBuf + replySize);
+        std::memset(uncached.data() + validityOffset, 0, validitySize);
+        filteredStorage.swap(uncached);
         replyBuf = filteredStorage.data();
     }
     int ret = fn ? fn(req, replyBuf, replySize) : -1;
