@@ -62,3 +62,31 @@ the MediaProvider process for these calls. The postfilter was reached even
 on the repeated calls. This measurement is specific to the tested path and
 caller on this build. The detector report contains no equivalent per-call
 trace for comparison.
+
+## Exact detector probe and caller identity
+
+The public source at detector commit
+`5fbf59f551ede82db6c5c76f664e9bf9569d2913` implements FUSE stat as
+`File(path).exists() && File(path).isDirectory` for data and obb. The
+installed detector was subsequently updated to
+`693400fbb7f34849dd40a0921f70e7889c32a749`, which has the same check.
+
+A target-SDK-37 test APK calling those Java methods and Os.stat on the two
+reported packages returned false/false/ENOENT on all four paths. Own
+directories succeeded. It was removed after the measurement.
+
+The detector process had UID 10417, groups 1079, 3003, 9997, 20417 and 50417,
+and SELinux context `u:r:untrusted_app:s0:c161,c257,c512,c768`. A separate
+process launched with that identity initially observed both reported OBB
+directories. They remained observable without group 1079, so that group
+alone did not explain the observation. This process did not reproduce the
+detector's entire process state or mount namespace.
+
+After reinstalling debug 1.217 and restarting MediaProvider, repeated
+queries with that identity returned ENOENT. Debug records identified
+`pf_lookup_postfilter hide uid=10417` for both packages. After restoring
+release 1.217 and restarting MediaProvider again, all four data/obb paths
+returned ENOENT with the detector UID, groups and SELinux context. No code
+change was required for that transition. This establishes a runtime-state
+dependency, but does not distinguish stale hooks from cached filesystem
+state. A fresh detector report remains necessary to validate its own process.
