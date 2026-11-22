@@ -72,6 +72,14 @@ public final class MediaProviderRuntime {
         });
     }
 
+    private void refreshPackageOwners() {
+        try {
+            HideConfigNativeBridge.refreshPackageOwners(appContext);
+        } catch (LinkageError error) {
+            Log.e("FuseHide", "package ownership bridge unavailable", error);
+        }
+    }
+
     private void registerStatusReceiver() {
         startAttempts++;
         final Context app = appContext;
@@ -146,6 +154,7 @@ public final class MediaProviderRuntime {
                             intent.getData() != null ? intent.getData().getSchemeSpecificPart() : null;
                     final String reason = pkg == null ? action : action + ":" + pkg;
                     try {
+                        refreshPackageOwners();
                         HideConfigNativeBridge.notifyPackageSetChanged(reason);
                         Log.d("FuseHide", "package set changed reason=" + reason);
                     } catch (Throwable th) {
@@ -176,6 +185,7 @@ public final class MediaProviderRuntime {
             }
             return;
         }
+        refreshPackageOwners();
         started = true;
         try {
             DebugLogSettings.registerInjectedProcess(app);
