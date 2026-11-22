@@ -113,3 +113,11 @@ assembleDebug and assembleRelease succeeded. Release 1.221 was installed and
 MediaProvider restarted. All four probe packages and the temporary tracer
 were removed. A final exported detector report for release 1.221 remains
 unverified.
+
+Final on-device UI verification with release 1.221 completed after restarting
+the detector. The Dangerous Apps card displayed Hits 0 and Hidden 0.
+Its expanded Detection methods section explicitly displayed
+"FUSE stat — 0 package hit(s)". The card retained a separate
+"Platform behavior mismatch observed" warning. The detector's update prompt
+was dismissed with Later, and its installed version remained unchanged.
+This final check used the detector itself without an attached tracer.
