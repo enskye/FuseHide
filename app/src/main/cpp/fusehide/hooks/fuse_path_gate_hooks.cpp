@@ -37,13 +37,13 @@ bool WrappedIsAppAccessiblePath(void* fuse, AbiStringParam pathArg, uint32_t uid
         return false;
     }
     const std::string_view path = AbiStringView(pathArg);
-    auto owner = data_path::PackageUid(path);
+    auto owner = data_path::PackageUid(path, uid, "gate");
     // MediaProvider checks the parent during lookup. The enclosing request supplies
     // the final component; getattr and access pass the object path directly.
     if (gInPfLookup && uid == gCurrentLookupUid && !gCurrentLookupName.empty() &&
         (path.ends_with("/Android/data") || path.ends_with("/Android/obb"))) {
-        owner =
-            data_path::PackageUid(HiddenPathPolicy::JoinPathComponent(path, gCurrentLookupName));
+        owner = data_path::PackageUid(HiddenPathPolicy::JoinPathComponent(path, gCurrentLookupName),
+                                      uid, "lookup_gate");
     }
     if (owner && gInPfLookup && uid == gCurrentLookupUid)
         gCrossUidSensitiveLookup = true;
