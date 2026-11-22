@@ -27,6 +27,7 @@ add_library(
     fusehide/runtime/native_runtime.cpp
     fusehide/runtime/library_monitor.cpp
     fusehide/jni/jni_entry.cpp
+    fusehide/policy/data_path.cpp
     fusehide/policy/path_policy.cpp
     fusehide/policy/unicode_policy.cpp
     third_party/xz-embedded/xz_dec_stream.c

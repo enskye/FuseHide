@@ -16,7 +16,13 @@
 
 package io.github.xiaotong6666.fusehide.config;
 
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import io.github.xiaotong6666.fusehide.util.Logger;
+import java.util.List;
+
 public final class HideConfigNativeBridge {
+    private static final Logger LOGGER = new Logger("PackageOwners");
     static {
         try {
             System.loadLibrary("fusehide");
@@ -68,6 +74,25 @@ public final class HideConfigNativeBridge {
             String[] packageRuleHiddenRelativePaths,
             boolean enableHideAllPublicRootEntries,
             String[] hideAllPublicRootEntriesExemptions);
+
+    private static native void replacePackageOwners(String[] packages, int[] uids);
+
+    public static synchronized void refreshPackageOwners(Context context) {
+        try {
+            List<ApplicationInfo> installed = context.getPackageManager().getInstalledApplications(0);
+            String[] packages = new String[installed.size()];
+            int[] uids = new int[installed.size()];
+            for (int i = 0; i < installed.size(); i++) {
+                ApplicationInfo app = installed.get(i);
+                packages[i] = app.packageName;
+                uids[i] = app.uid;
+            }
+            replacePackageOwners(packages, uids);
+        } catch (RuntimeException e) {
+            replacePackageOwners(null, null);
+            LOGGER.w("Could not refresh package owners", e);
+        }
+    }
 
     // Enables existing native DebugLogPrint diagnostics in both Debug and Release builds.
     public static native void setDebugLoggingEnabled(boolean enabled);
