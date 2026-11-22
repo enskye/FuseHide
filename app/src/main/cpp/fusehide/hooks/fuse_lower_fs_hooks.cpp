@@ -44,7 +44,7 @@ bool ShouldHideLowerFsPath(std::string_view pathView) {
 extern "C" int WrappedLstat(const char* path, struct stat* st) {
     const std::string_view pathView = path != nullptr ? std::string_view(path) : std::string_view();
     if (gInPfGetattr) {
-        const auto owner = data_path::PackageUid(pathView);
+        const auto owner = data_path::PackageUid(pathView, gPfGetattrUid, "lstat");
         if (data_path::HideFrom(gPfGetattrUid, owner)) {
             errno = ENOENT;
             return -1;

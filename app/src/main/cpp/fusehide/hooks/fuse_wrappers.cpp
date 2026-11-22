@@ -102,7 +102,8 @@ extern "C" void WrappedPfLookup(fuse_req_t req, uint64_t parent, const char* nam
     std::string parentPath;
     std::optional<uint32_t> owner;
     if (const auto verified = LookupVerifiedTrackedPathForInode(parent); verified && name) {
-        owner = data_path::PackageUid(HiddenPathPolicy::JoinPathComponent(*verified, name));
+        owner = data_path::PackageUid(HiddenPathPolicy::JoinPathComponent(*verified, name), uid,
+                                      "lookup");
         if (data_path::HideFrom(uid, owner) &&
             ReplyErrorBridge::Reply(req, ENOENT, "data_path_lookup").has_value())
             return;
@@ -279,7 +280,9 @@ extern "C" void WrappedPfLookupPostfilter(fuse_req_t req, uint64_t parent, uint3
 extern "C" void WrappedPfAccess(fuse_req_t req, uint64_t ino, int mask) {
     const ScopedFuseRequestSession scopedSession(req);
     const auto tracked = LookupVerifiedTrackedPathForInode(ino);
-    const auto owner = tracked ? data_path::PackageUid(*tracked) : std::nullopt;
+    const auto owner = tracked
+                           ? data_path::PackageUid(*tracked, RuntimeState::ReqUid(req), "access")
+                           : std::nullopt;
     if (data_path::HideFrom(RuntimeState::ReqUid(req), owner) &&
         ReplyErrorBridge::Reply(req, ENOENT, "data_path_access").has_value())
         return;
@@ -420,7 +423,7 @@ extern "C" void WrappedPfGetattr(fuse_req_t req, uint64_t ino, void* fi) {
     const ScopedFuseRequestSession scopedSession(req);
     const uint32_t uid = RuntimeState::ReqUid(req);
     const auto tracked = LookupVerifiedTrackedPathForInode(ino);
-    const auto owner = tracked ? data_path::PackageUid(*tracked) : std::nullopt;
+    const auto owner = tracked ? data_path::PackageUid(*tracked, uid, "getattr") : std::nullopt;
     if (data_path::HideFrom(uid, owner) &&
         ReplyErrorBridge::Reply(req, ENOENT, "data_path_getattr").has_value())
         return;
