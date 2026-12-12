@@ -1,14 +1,14 @@
-# FuseHide 1.214
+# FuseHide 1.250
 
-- **Version:** `1.214`
-- **VersionCode:** `214`
-- **Commit:** [`15b30cf`](https://github.com/XiaoTong6666/FuseHide/commit/15b30cf78c3f831d5d64eca7edd9acef7aadea3e)
-- **Build time:** `6m 08s`
-- **SHA256:** `6a781d59125b629f61b2c381d4bbd0f85a2bd39bb1cda31d35448c7539ec6f5e`
+- **Version:** `1.250`
+- **VersionCode:** `250`
+- **Commit:** [`aa7f3bc`](https://github.com/enskye/FuseHide/commit/aa7f3bcaafcee055d935ccbe491c49c129535630)
+- **Build time:** `7m 20s`
+- **SHA256:** `ff44cc9fb4c62e05902dfaa0f698b3929f0dc71e9ea05fccdf75322a0c28cefa`
 
 ## Message
 
 ```text
-fix(config): retry sync after unlock when snapshot is stale, Meow
+Confirm zero FUSE stat hits in detector with release 1.221
 
 ```
